@@ -1,0 +1,1953 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SPK Analisis Hasil ABM - Sistem Pendukung Keputusan Bakat & Minat</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- jsPDF & jsPDF-AutoTable CDN untuk Generate PDF langsung di browser -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        primary: {
+                            50: '#eef2ff',
+                            100: '#e0e7ff',
+                            500: '#6366f1',
+                            600: '#4f46e5',
+                            700: '#4338ca',
+                            800: '#3730a3',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8fafc;
+            color: #1e293b;
+        }
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+        /* Print Styles for Official Report */
+        @media print {
+            body {
+                background-color: #ffffff !important;
+                color: #000000 !important;
+            }
+            .no-print {
+                display: none !important;
+            }
+            .print-only {
+                display: block !important;
+            }
+            .print-flex {
+                display: flex !important;
+            }
+            .print-container {
+                width: 100% !important;
+                max-width: 100% !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                box-shadow: none !important;
+                border: none !important;
+            }
+            .page-break-inside-avoid {
+                break-inside: avoid;
+                page-break-inside: avoid;
+            }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased overflow-x-hidden selection:bg-indigo-100 selection:text-indigo-800">
+
+    <!-- Toast Notification Container -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 no-print pointer-events-none"></div>
+
+    <!-- Header -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm no-print">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+            <div class="flex items-center gap-3 min-w-0">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-600 to-emerald-500 flex items-center justify-center text-white shadow-md flex-shrink-0">
+                    <!-- Graduation Cap / Analytics SVG -->
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M22 10v6M2 10l10-5 10 5-10 5z"/>
+                        <path d="M6 12v5c3 3 9 3 12 0v-5"/>
+                    </svg>
+                </div>
+                <div class="truncate">
+                    <h1 class="text-base sm:text-lg font-bold text-slate-900 truncate leading-tight">SPK Analisis Hasil ABM</h1>
+                    <p class="text-xs text-slate-500 truncate">Sistem Pendukung Keputusan Arah Bakat &amp; Minat Siswa</p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2 flex-shrink-0">
+                <button id="btn-toggle-history-mobile" type="button" class="lg:hidden inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 transition-colors">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                    <span>Riwayat</span>
+                    <span id="history-badge-mobile" class="bg-indigo-600 text-white text-[10px] px-1.5 py-0.5 rounded-full">0</span>
+                </button>
+                <button id="btn-open-settings" type="button" class="inline-flex items-center gap-2 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium text-slate-700 bg-slate-100 hover:bg-indigo-50 hover:text-indigo-700 border border-slate-200 transition-all">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/>
+                        <circle cx="12" cy="12" r="3"/>
+                    </svg>
+                    <span class="hidden sm:inline">Pengaturan API Key</span>
+                    <span id="api-status-dot" class="w-2 h-2 rounded-full bg-emerald-500" title="Status API"></span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Layout -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+            <!-- Left Column: Input Form, School Biodata & History (Desktop) -->
+            <div class="lg:col-span-4 space-y-6 no-print">
+
+                <!-- Input Card -->
+                <section class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+                    <div class="p-5 border-b border-slate-100 bg-slate-50/50">
+                        <h2 class="text-base font-bold text-slate-900 flex items-center gap-2">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-indigo-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/></svg>
+                            Input Data Hasil ABM
+                        </h2>
+                        <p class="text-xs text-slate-500 mt-1">Unggah dokumen PDF resmi hasil ABM atau tempel teksnya secara manual.</p>
+                    </div>
+
+                    <div class="p-5 space-y-5">
+                        <!-- Mode Tabs -->
+                        <div class="grid grid-cols-2 p-1 bg-slate-100 rounded-xl">
+                            <button id="tab-pdf" type="button" class="py-2 px-3 text-xs font-semibold rounded-lg bg-white text-indigo-700 shadow-sm transition-all flex items-center justify-center gap-1.5">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                                Upload PDF
+                            </button>
+                            <button id="tab-text" type="button" class="py-2 px-3 text-xs font-semibold rounded-lg text-slate-600 hover:text-slate-900 transition-all flex items-center justify-center gap-1.5">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 6.1H3"/><path d="M21 12.1H3"/><path d="M15.1 18H3"/></svg>
+                                Input Teks Manual
+                            </button>
+                        </div>
+
+                        <!-- Tab 1: PDF Upload -->
+                        <div id="panel-pdf" class="space-y-3">
+                            <div id="drop-zone" class="border-2 border-dashed border-slate-300 hover:border-indigo-400 bg-slate-50 hover:bg-indigo-50/30 rounded-2xl p-6 text-center cursor-pointer transition-all group">
+                                <input type="file" id="pdf-input" accept="application/pdf,.pdf" class="hidden">
+                                <div class="w-12 h-12 rounded-full bg-indigo-100 text-indigo-600 flex items-center justify-center mx-auto mb-3 group-hover:scale-105 transition-transform">
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                                </div>
+                                <p class="text-sm font-semibold text-slate-700">Tarik &amp; lepas file PDF di sini</p>
+                                <p class="text-xs text-slate-500 mt-1">atau klik untuk memilih file (.pdf, maks. 10MB)</p>
+                            </div>
+
+                            <!-- Selected File Preview -->
+                            <div id="file-preview" class="hidden items-center justify-between p-3 bg-emerald-50 border border-emerald-200 rounded-xl">
+                                <div class="flex items-center gap-3 min-w-0">
+                                    <div class="w-9 h-9 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center flex-shrink-0">
+                                        <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/></svg>
+                                    </div>
+                                    <div class="min-w-0">
+                                        <p id="file-name" class="text-xs font-semibold text-slate-800 truncate">dokumen.pdf</p>
+                                        <p id="file-size" class="text-[11px] text-emerald-700">0 KB • Siap dianalisis</p>
+                                    </div>
+                                </div>
+                                <button id="btn-remove-file" type="button" class="p-1.5 text-slate-400 hover:text-red-600 rounded-lg hover:bg-red-50 transition-colors" title="Hapus file">
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Tab 2: Manual Text Input -->
+                        <div id="panel-text" class="hidden space-y-2">
+                            <div class="flex items-center justify-between">
+                                <label for="manual-text" class="text-xs font-semibold text-slate-700">Salin &amp; Tempel Teks Hasil ABM</label>
+                                <button id="btn-load-sample" type="button" class="text-[11px] font-medium text-indigo-600 hover:text-indigo-800 underline">Muat Contoh Data</button>
+                            </div>
+                            <textarea id="manual-text" rows="6" placeholder="Tempelkan isi laporan ABM di sini (Nama, NISN, skor 7 dimensi kemampuan: Klerikal, Penggunaan Bahasa, Kuantitatif, Verbal, Penalaran, Mekanik, Spasial, dll.)..." class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-xs text-slate-800 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition-all resize-y"></textarea>
+                        </div>
+
+                        <!-- Optional Context Fields -->
+                        <div class="pt-4 border-t border-slate-100 space-y-3">
+                            <p class="text-xs font-bold text-slate-700 uppercase tracking-wider">Konteks Tambahan (Opsional)</p>
+
+                            <div>
+                                <label for="input-jenjang" class="block text-xs font-medium text-slate-700 mb-1">Jenjang Pendidikan</label>
+                                <select id="input-jenjang" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-800 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none">
+                                    <option value="SMA">SMA (Sekolah Menengah Atas)</option>
+                                    <option value="SMK">SMK (Sekolah Menengah Kejuruan)</option>
+                                    <option value="SMP">SMP (Sekolah Menengah Pertama)</option>
+                                    <option value="Umum">Umum / Lainnya</option>
+                                </select>
+                            </div>
+
+                            <div>
+                                <label for="input-minat" class="block text-xs font-medium text-slate-700 mb-1">Minat / Cita-cita Siswa Saat Ini</label>
+                                <input type="text" id="input-minat" placeholder="Contoh: Desain grafis, tentara, bisnis, atau masih bingung..." class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs text-slate-800 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none">
+                            </div>
+
+                            <div>
+                                <label for="input-catatan" class="block text-xs font-medium text-slate-700 mb-1">Catatan Guru BK / Orang Tua</label>
+                                <textarea id="input-catatan" rows="2" placeholder="Contoh: Anak rajin, suka praktik langsung, terkendala di matematika..." class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs text-slate-800 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none resize-none"></textarea>
+                            </div>
+                        </div>
+
+                        <!-- Submit Button -->
+                        <button id="btn-analyze" type="button" class="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-indigo-600 to-indigo-700 hover:from-indigo-700 hover:to-indigo-800 text-white font-semibold text-sm shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/></svg>
+                            <span>Analisis &amp; Buat Rekomendasi SPK</span>
+                        </button>
+                    </div>
+                </section>
+
+                <!-- School Biodata, Logo & Penanggung Jawab Card (For PDF Kop & TTD) -->
+                <section class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+                    <button id="btn-toggle-school-card" type="button" class="w-full p-4 border-b border-slate-100 bg-slate-50/50 flex items-center justify-between text-left hover:bg-slate-100/70 transition-colors">
+                        <div class="flex items-center gap-2 min-w-0">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-emerald-600 flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18"/><path d="M5 21V7l8-4v18"/><path d="M19 21V11l-6-4"/><path d="M9 9v.01"/><path d="M9 12v.01"/><path d="M9 15v.01"/><path d="M9 18v.01"/></svg>
+                            <div class="truncate">
+                                <h3 class="text-sm font-bold text-slate-900 truncate">Biodata Sekolah, Logo &amp; Penanggung Jawab</h3>
+                                <p class="text-[11px] text-slate-500 truncate">Digunakan untuk Kop Surat &amp; Tanda Tangan PDF</p>
+                            </div>
+                        </div>
+                        <svg id="icon-school-chevron" xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-slate-400 transition-transform duration-200 flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+                    </button>
+
+                    <div id="school-card-body" class="p-5 space-y-3.5">
+                        <!-- Logo Upload -->
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1.5">Logo Sekolah (PNG / JPG)</label>
+                            <div class="flex items-center gap-3">
+                                <div id="logo-preview-box" class="w-14 h-14 rounded-xl border border-dashed border-slate-300 bg-slate-50 flex items-center justify-center overflow-hidden flex-shrink-0">
+                                    <img id="logo-preview-img" src="" alt="Logo Sekolah" class="hidden w-full h-full object-contain p-1">
+                                    <svg id="logo-placeholder-icon" xmlns="http://www.w3.org/2000/svg" class="w-6 h-6 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg>
+                                </div>
+                                <div class="flex-1 min-w-0 space-y-1.5">
+                                    <input type="file" id="input-school-logo" accept="image/png,image/jpeg,image/webp" class="hidden">
+                                    <div class="flex flex-wrap items-center gap-1.5">
+                                        <button id="btn-choose-logo" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-50 text-indigo-700 hover:bg-indigo-100 transition-colors">
+                                            Pilih Logo
+                                        </button>
+                                        <button id="btn-remove-logo" type="button" class="hidden px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-rose-50 text-rose-600 hover:bg-rose-100 transition-colors">
+                                            Hapus
+                                        </button>
+                                    </div>
+                                    <p class="text-[10px] text-slate-400">Otomatis disesuaikan untuk kop laporan PDF.</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div>
+                            <label for="input-school-instansi" class="block text-xs font-medium text-slate-700 mb-1">Instansi / Dinas (Baris Atas Kop, Opsional)</label>
+                            <input type="text" id="input-school-instansi" placeholder="Contoh: PEMERINTAH PROVINSI KALIMANTAN TENGAH - DINAS PENDIDIKAN" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs text-slate-800 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none">
+                        </div>
+
+                        <div>
+                            <label for="input-school-name" class="block text-xs font-medium text-slate-700 mb-1">Nama Sekolah</label>
+                            <input type="text" id="input-school-name" placeholder="Contoh: SMAN 3 KUALA KAPUAS" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs text-slate-800 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none">
+                        </div>
+
+                        <div>
+                            <label for="input-school-address" class="block text-xs font-medium text-slate-700 mb-1">Alamat &amp; Kontak Sekolah</label>
+                            <textarea id="input-school-address" rows="2" placeholder="Contoh: Jl. Pemuda Km. 3, Kuala Kapuas • Telp. (0513) 123456 • Email: info@sman3.sch.id" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs text-slate-800 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none resize-none"></textarea>
+                        </div>
+
+                        <div>
+                            <label for="input-school-city" class="block text-xs font-medium text-slate-700 mb-1">Kota / Kabupaten (Untuk Tempat &amp; Tanggal TTD)</label>
+                            <input type="text" id="input-school-city" placeholder="Contoh: Kuala Kapuas" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs text-slate-800 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none">
+                        </div>
+
+                        <div class="pt-2 border-t border-slate-100 space-y-3">
+                            <p class="text-[11px] font-bold text-slate-600 uppercase tracking-wider">Penanggung Jawab Laporan</p>
+                            <div>
+                                <label for="input-pj-jabatan" class="block text-xs font-medium text-slate-700 mb-1">Jabatan Penanggung Jawab</label>
+                                <input type="text" id="input-pj-jabatan" placeholder="Contoh: Penanggung Jawab / Guru BK" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs text-slate-800 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none">
+                            </div>
+                            <div>
+                                <label for="input-pj-name" class="block text-xs font-medium text-slate-700 mb-1">Nama Penanggung Jawab</label>
+                                <input type="text" id="input-pj-name" placeholder="Contoh: Budi Santoso, S.Pd." class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs text-slate-800 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none">
+                            </div>
+                            <div>
+                                <label for="input-pj-nip" class="block text-xs font-medium text-slate-700 mb-1">NIP Penanggung Jawab</label>
+                                <input type="text" id="input-pj-nip" placeholder="Contoh: 19850101 201001 1 001" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs text-slate-800 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none">
+                            </div>
+                        </div>
+
+                        <button id="btn-save-school" type="button" class="w-full py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs shadow-sm transition-colors flex items-center justify-center gap-1.5">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+                            <span>Simpan Biodata Sekolah</span>
+                        </button>
+                    </div>
+                </section>
+
+                <!-- History Panel (Desktop) -->
+                <section id="history-panel-desktop" class="hidden lg:block bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+                    <div class="p-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
+                        <h3 class="text-sm font-bold text-slate-900 flex items-center gap-2">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-indigo-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                            Riwayat Analisis Siswa
+                        </h3>
+                        <span id="history-count-desktop" class="text-xs font-semibold text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded-full">0</span>
+                    </div>
+                    <div id="history-list-desktop" class="divide-y divide-slate-100 max-h-80 overflow-y-auto">
+                        <!-- Rendered dynamically -->
+                    </div>
+                </section>
+
+            </div>
+
+            <!-- Right Column: Output Dashboard -->
+            <div class="lg:col-span-8">
+
+                <!-- Empty State -->
+                <div id="state-empty" class="bg-white rounded-2xl shadow-sm border border-slate-200 p-8 sm:p-12 text-center no-print">
+                    <div class="w-16 h-16 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center mx-auto mb-4">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-8 h-8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/>
+                            <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>
+                        </svg>
+                    </div>
+                    <h2 class="text-lg font-bold text-slate-900">Siap Menganalisis Potensi Siswa</h2>
+                    <p class="text-sm text-slate-500 max-w-md mx-auto mt-2 leading-relaxed">
+                        Unggah file PDF hasil Asesmen Bakat dan Minat (ABM) di panel sebelah kiri. Gemini AI akan membaca seluruh dimensi bakat siswa dan menyusun rekomendasi jurusan, karier, serta rencana tindak lanjut secara personal.
+                    </p>
+                    <div class="mt-6 grid grid-cols-1 sm:grid-cols-3 gap-3 max-w-lg mx-auto text-left">
+                        <div class="p-3 rounded-xl bg-slate-50 border border-slate-100">
+                            <p class="text-xs font-bold text-indigo-700">1. Baca PDF Langsung</p>
+                            <p class="text-[11px] text-slate-500 mt-0.5">Mendukung format PDF resmi Kemendikdasmen / BP3.</p>
+                        </div>
+                        <div class="p-3 rounded-xl bg-slate-50 border border-slate-100">
+                            <p class="text-xs font-bold text-emerald-700">2. Analisis Dinamis</p>
+                            <p class="text-[11px] text-slate-500 mt-0.5">Berbasis AI konselor pendidikan, bukan aturan kaku.</p>
+                        </div>
+                        <div class="p-3 rounded-xl bg-slate-50 border border-slate-100">
+                            <p class="text-xs font-bold text-rose-700">3. Generate PDF Resmi</p>
+                            <p class="text-[11px] text-slate-500 mt-0.5">Lengkap dengan logo, kop sekolah, penanggung jawab &amp; NIP.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Loading State -->
+                <div id="state-loading" class="hidden bg-white rounded-2xl shadow-sm border border-slate-200 p-10 text-center no-print">
+                    <div class="relative w-16 h-16 mx-auto mb-5">
+                        <div class="absolute inset-0 rounded-full border-4 border-indigo-100"></div>
+                        <div class="absolute inset-0 rounded-full border-4 border-indigo-600 border-t-transparent animate-spin"></div>
+                    </div>
+                    <h3 class="text-base font-bold text-slate-900">Sedang Menganalisis Hasil ABM...</h3>
+                    <p id="loading-status-text" class="text-xs text-slate-500 mt-2 max-w-sm mx-auto">
+                        Gemini AI sedang membaca profil 7 dimensi kemampuan, mengidentifikasi kekuatan dominan, dan menyusun rekomendasi arah pendidikan.
+                    </p>
+                </div>
+
+                <!-- Result Dashboard -->
+                <article id="state-result" class="hidden space-y-6 print-container">
+
+                    <!-- Print Header / Kop Surat (Only visible when printing via browser) -->
+                    <div id="print-kop-header" class="hidden print-only border-b-4 border-double border-slate-800 pb-4 mb-4">
+                        <div class="flex items-center gap-4">
+                            <img id="print-school-logo" src="" alt="Logo Sekolah" class="hidden w-16 h-16 object-contain flex-shrink-0">
+                            <div class="flex-1 text-center">
+                                <p id="print-school-instansi" class="hidden text-xs font-semibold uppercase tracking-wide text-slate-700"></p>
+                                <h1 id="print-school-name" class="text-lg font-extrabold uppercase text-slate-900">LAPORAN SISTEM PENDUKUNG KEPUTUSAN (SPK)</h1>
+                                <p id="print-school-address" class="hidden text-[11px] text-slate-600 mt-0.5"></p>
+                                <p class="text-xs font-semibold text-indigo-800 mt-1">LAPORAN ANALISIS HASIL ASESMEN BAKAT DAN MINAT (ABM) SISWA</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Action Bar -->
+                    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 flex flex-wrap items-center justify-between gap-3 no-print">
+                        <div class="flex items-center gap-2">
+                            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                                Analisis Selesai
+                            </span>
+                            <span id="result-timestamp" class="text-xs text-slate-400"></span>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <button id="btn-generate-pdf" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold text-white bg-gradient-to-r from-rose-600 to-indigo-600 hover:from-rose-700 hover:to-indigo-700 shadow-sm hover:shadow transition-all disabled:opacity-60">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                                <span>Generate PDF</span>
+                            </button>
+                            <button id="btn-copy-report" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 transition-colors">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
+                                Salin Teks
+                            </button>
+                            <button id="btn-print-report" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 shadow-sm transition-colors">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect width="12" height="8" x="6" y="14"/></svg>
+                                Cetak
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- 1. Student Profile & Main Narrative -->
+                    <section class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden page-break-inside-avoid">
+                        <div class="bg-gradient-to-r from-indigo-600 to-slate-800 px-6 py-5 text-white">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <div>
+                                    <p class="text-xs font-medium text-indigo-200 uppercase tracking-wider">Profil Siswa</p>
+                                    <h2 id="res-nama" class="text-xl sm:text-2xl font-bold mt-0.5">-</h2>
+                                </div>
+                                <span id="res-identitas" class="text-xs bg-white/15 backdrop-blur-sm px-3 py-1.5 rounded-lg border border-white/20">-</span>
+                            </div>
+                        </div>
+                        <div class="p-6 space-y-4">
+                            <div>
+                                <h3 class="text-sm font-bold text-slate-900 mb-2 flex items-center gap-2">
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-indigo-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+                                    Narasi Analisis Konselor Pendidikan
+                                </h3>
+                                <p id="res-narasi" class="text-sm text-slate-700 leading-relaxed whitespace-pre-line"></p>
+                            </div>
+
+                            <!-- Optional Detected Dimension Scores -->
+                            <div id="res-skor-container" class="hidden pt-4 border-t border-slate-100">
+                                <p class="text-xs font-bold text-slate-500 uppercase tracking-wider mb-3">Ringkasan Skor Dimensi Terdeteksi</p>
+                                <div id="res-skor-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5"></div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- 2. Strengths & Areas for Development -->
+                    <section class="grid grid-cols-1 md:grid-cols-2 gap-4 page-break-inside-avoid">
+                        <!-- Strengths -->
+                        <div class="bg-white rounded-2xl shadow-sm border border-emerald-200 p-5">
+                            <div class="flex items-center gap-2 mb-3">
+                                <div class="w-8 h-8 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center">
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                                </div>
+                                <h3 class="text-sm font-bold text-slate-900">Kekuatan Dominan</h3>
+                            </div>
+                            <ul id="res-kekuatan" class="space-y-2 text-xs sm:text-sm text-slate-700"></ul>
+                        </div>
+
+                        <!-- Development Areas -->
+                        <div class="bg-white rounded-2xl shadow-sm border border-amber-200 p-5">
+                            <div class="flex items-center gap-2 mb-3">
+                                <div class="w-8 h-8 rounded-lg bg-amber-100 text-amber-700 flex items-center justify-center">
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+                                </div>
+                                <h3 class="text-sm font-bold text-slate-900">Area Pengembangan</h3>
+                            </div>
+                            <ul id="res-pengembangan" class="space-y-2 text-xs sm:text-sm text-slate-700"></ul>
+                        </div>
+                    </section>
+
+                    <!-- 3. Education / Major Recommendations -->
+                    <section class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 page-break-inside-avoid">
+                        <h3 class="text-base font-bold text-slate-900 mb-4 flex items-center gap-2">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-indigo-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>
+                            Rekomendasi Arah Pendidikan &amp; Jurusan
+                        </h3>
+                        <div id="res-jurusan" class="space-y-4"></div>
+                    </section>
+
+                    <!-- 4. Career Projections -->
+                    <section class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 page-break-inside-avoid">
+                        <h3 class="text-base font-bold text-slate-900 mb-4 flex items-center gap-2">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-emerald-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="14" x="2" y="7" rx="2" ry="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>
+                            Proyeksi Karier &amp; Profesi Masa Depan
+                        </h3>
+                        <div id="res-karier" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+                    </section>
+
+                    <!-- 5. Action Plan -->
+                    <section class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 page-break-inside-avoid">
+                        <h3 class="text-base font-bold text-slate-900 mb-4 flex items-center gap-2">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-indigo-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="m9 14 2 2 4-4"/></svg>
+                            Rencana Tindak Lanjut (Action Plan)
+                        </h3>
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                            <div class="p-4 rounded-xl bg-indigo-50/60 border border-indigo-100">
+                                <h4 class="text-xs font-bold text-indigo-800 uppercase tracking-wider mb-2.5">Untuk Siswa</h4>
+                                <ul id="res-plan-siswa" class="space-y-2 text-xs text-slate-700"></ul>
+                            </div>
+                            <div class="p-4 rounded-xl bg-emerald-50/60 border border-emerald-100">
+                                <h4 class="text-xs font-bold text-emerald-800 uppercase tracking-wider mb-2.5">Untuk Guru BK</h4>
+                                <ul id="res-plan-bk" class="space-y-2 text-xs text-slate-700"></ul>
+                            </div>
+                            <div class="p-4 rounded-xl bg-slate-50 border border-slate-200">
+                                <h4 class="text-xs font-bold text-slate-800 uppercase tracking-wider mb-2.5">Untuk Orang Tua</h4>
+                                <ul id="res-plan-ortu" class="space-y-2 text-xs text-slate-700"></ul>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- Print Signature Block (Only visible when printing via browser) -->
+                    <div id="print-signature-block" class="hidden print-only pt-8 page-break-inside-avoid">
+                        <div class="flex justify-end">
+                            <div class="w-64 text-xs text-slate-900">
+                                <p id="print-sign-city-date"></p>
+                                <p id="print-sign-jabatan" class="mt-0.5">Penanggung Jawab,</p>
+                                <div class="h-16"></div>
+                                <p id="print-sign-name" class="font-bold underline">( .................................... )</p>
+                                <p id="print-sign-nip" class="mt-0.5 text-slate-700"></p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <p class="text-[11px] text-slate-400 text-center pb-4">
+                        Catatan: Rekomendasi ini merupakan Sistem Pendukung Keputusan (SPK) berbasis AI sebagai bahan pertimbangan konseling, bukan penentu mutlak masa depan siswa.
+                    </p>
+                </article>
+
+            </div>
+        </div>
+    </main>
+
+    <!-- Mobile History Drawer Modal -->
+    <div id="modal-history-mobile" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-end sm:items-center justify-center p-4 no-print">
+        <div class="bg-white rounded-2xl w-full max-w-md max-h-[80vh] flex flex-col shadow-xl overflow-hidden">
+            <div class="p-4 border-b border-slate-100 flex items-center justify-between">
+                <h3 class="text-sm font-bold text-slate-900">Riwayat Analisis Siswa</h3>
+                <button id="btn-close-history-mobile" type="button" class="p-1 text-slate-400 hover:text-slate-700 rounded-lg">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                </button>
+            </div>
+            <div id="history-list-mobile" class="divide-y divide-slate-100 overflow-y-auto flex-1"></div>
+        </div>
+    </div>
+
+    <!-- Settings Modal (API Key) -->
+    <div id="modal-settings" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4 no-print">
+        <div class="bg-white rounded-2xl w-full max-w-md shadow-xl overflow-hidden border border-slate-200">
+            <div class="p-5 border-b border-slate-100 flex items-center justify-between">
+                <h3 class="text-base font-bold text-slate-900">Pengaturan Gemini API Key</h3>
+                <button id="btn-close-settings" type="button" class="p-1 text-slate-400 hover:text-slate-700 rounded-lg">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                </button>
+            </div>
+            <div class="p-5 space-y-4">
+                <p class="text-xs text-slate-600 leading-relaxed">
+                    Masukkan <strong>Gemini API Key</strong> pribadi Anda dari Google AI Studio agar aplikasi ini dapat berjalan mandiri saat di-publish di <strong>Google Sites</strong> atau website pribadi. API Key disimpan secara aman hanya di browser Anda (<code>localStorage</code>).
+                </p>
+                <div>
+                    <label for="input-api-key" class="block text-xs font-semibold text-slate-700 mb-1.5">Gemini API Key</label>
+                    <input type="password" id="input-api-key" placeholder="AIzaSy..." class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm text-slate-800 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none">
+                    <p class="text-[11px] text-slate-400 mt-1.5">Kosongkan jika ingin menggunakan integrasi bawaan saat pratinjau.</p>
+                </div>
+                <div class="flex items-center justify-end gap-2 pt-2">
+                    <button id="btn-clear-api-key" type="button" class="px-3 py-2 rounded-xl text-xs font-semibold text-red-600 hover:bg-red-50 transition-colors">Hapus Key</button>
+                    <button id="btn-save-api-key" type="button" class="px-4 py-2 rounded-xl text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 shadow-sm transition-colors">Simpan Pengaturan</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * SPK Analisis Hasil ABM - Core Application Logic
+         * Uses Gemini 3 Flash Preview (with safe auto-fallback) + Structured JSON Output + Native PDF InlineData
+         * Includes Client-Side PDF Generation (jsPDF + AutoTable) with School Biodata, Logo, Penanggung Jawab & NIP
+         */
+
+        // State Management
+        const STATE = {
+            mode: 'pdf', // 'pdf' | 'text'
+            pdfBase64: null,
+            pdfName: '',
+            currentReport: null,
+            history: [],
+            isAnalyzing: false,
+            school: {
+                instansi: '',
+                name: '',
+                address: '',
+                city: '',
+                pjJabatan: 'Penanggung Jawab',
+                pjName: '',
+                pjNip: '',
+                logoDataUrl: '',
+                logoWidth: 0,
+                logoHeight: 0
+            }
+        };
+
+        const STORAGE_KEYS = {
+            API_KEY: 'spk_abm_gemini_api_key',
+            HISTORY: 'spk_abm_analysis_history',
+            SCHOOL: 'spk_abm_school_profile_v1'
+        };
+
+        // Safe Storage Wrapper (anti-error untuk iframe sandbox seperti Google Sites)
+        const MEMORY_STORAGE = {};
+        function safeStorageGet(key) {
+            try {
+                return window.localStorage.getItem(key);
+            } catch (e) {
+                return Object.prototype.hasOwnProperty.call(MEMORY_STORAGE, key) ? MEMORY_STORAGE[key] : null;
+            }
+        }
+        function safeStorageSet(key, val) {
+            MEMORY_STORAGE[key] = val;
+            try {
+                window.localStorage.setItem(key, val);
+            } catch (e) {
+                // Abaikan error quota/sandbox, tetap tersimpan di MEMORY_STORAGE
+            }
+        }
+        function safeStorageRemove(key) {
+            delete MEMORY_STORAGE[key];
+            try {
+                window.localStorage.removeItem(key);
+            } catch (e) {
+                // Abaikan error sandbox
+            }
+        }
+
+        // Sample Data (Ahmad Riduan) for Quick Demo in Manual Text Mode
+        const SAMPLE_ABM_TEXT = `Kemendikdasmen - Balai Pengelolaan Pengujian Pendidikan
+Hasil Pemetaan Bakat (Asesmen Bakat Murid)
+Nama: AHMAD RIDUAN
+NISN: 0094736793
+Tanggal Pelaksanaan: 1 Desember 2026
+Sekolah/Kelas: SMAN 3 KUALA KAPUAS XI-1
+
+BAKAT TERBAIK:
+1. Klerikal (38)
+2. Penggunaan Bahasa (30)
+3. Kuantitatif (21)
+
+7 Dimensi Kemampuan:
+- Kemampuan Klerikal: 38 (Siswa masih mengalami kendala ketika menyelesaikan tugas sederhana berulang yang butuh kecepatan & ketelitian, namun merupakan skor relatif tertingginya).
+- Kemampuan Penggunaan Bahasa: 30 (Keterbatasan memahami aturan berbahasa formal dan kosa kata baku).
+- Kemampuan Kuantitatif: 21 (Kendala menyelesaikan masalah numerik dan simbol matematika).
+- Kemampuan Verbal: 20 (Kendala memahami konsep berbentuk verbal/teks).
+- Kemampuan Penalaran: 13 (Kendala memahami hubungan antar konsep/informasi baru).
+- Kemampuan Mekanik: 9 (Sudah mampu mengoperasikan peralatan sederhana, namun sulit memahami prinsip kerjanya).
+- Kemampuan Spasial: 10 (Mampu memahami informasi gambar sederhana, mengenali persamaan/perbedaan pola).`;
+
+        // DOM Elements
+        const els = {
+            tabPdf: document.getElementById('tab-pdf'),
+            tabText: document.getElementById('tab-text'),
+            panelPdf: document.getElementById('panel-pdf'),
+            panelText: document.getElementById('panel-text'),
+            dropZone: document.getElementById('drop-zone'),
+            pdfInput: document.getElementById('pdf-input'),
+            filePreview: document.getElementById('file-preview'),
+            fileName: document.getElementById('file-name'),
+            fileSize: document.getElementById('file-size'),
+            btnRemoveFile: document.getElementById('btn-remove-file'),
+            manualText: document.getElementById('manual-text'),
+            btnLoadSample: document.getElementById('btn-load-sample'),
+            inputJenjang: document.getElementById('input-jenjang'),
+            inputMinat: document.getElementById('input-minat'),
+            inputCatatan: document.getElementById('input-catatan'),
+            btnAnalyze: document.getElementById('btn-analyze'),
+            // School & Penanggung Jawab Elements
+            btnToggleSchoolCard: document.getElementById('btn-toggle-school-card'),
+            iconSchoolChevron: document.getElementById('icon-school-chevron'),
+            schoolCardBody: document.getElementById('school-card-body'),
+            inputSchoolLogo: document.getElementById('input-school-logo'),
+            btnChooseLogo: document.getElementById('btn-choose-logo'),
+            btnRemoveLogo: document.getElementById('btn-remove-logo'),
+            logoPreviewImg: document.getElementById('logo-preview-img'),
+            logoPlaceholderIcon: document.getElementById('logo-placeholder-icon'),
+            inputSchoolInstansi: document.getElementById('input-school-instansi'),
+            inputSchoolName: document.getElementById('input-school-name'),
+            inputSchoolAddress: document.getElementById('input-school-address'),
+            inputSchoolCity: document.getElementById('input-school-city'),
+            inputPjJabatan: document.getElementById('input-pj-jabatan'),
+            inputPjName: document.getElementById('input-pj-name'),
+            inputPjNip: document.getElementById('input-pj-nip'),
+            btnSaveSchool: document.getElementById('btn-save-school'),
+            // States
+            stateEmpty: document.getElementById('state-empty'),
+            stateLoading: document.getElementById('state-loading'),
+            stateResult: document.getElementById('state-result'),
+            loadingStatusText: document.getElementById('loading-status-text'),
+            // Print Kop & Signature Elements
+            printSchoolLogo: document.getElementById('print-school-logo'),
+            printSchoolInstansi: document.getElementById('print-school-instansi'),
+            printSchoolName: document.getElementById('print-school-name'),
+            printSchoolAddress: document.getElementById('print-school-address'),
+            printSignCityDate: document.getElementById('print-sign-city-date'),
+            printSignJabatan: document.getElementById('print-sign-jabatan'),
+            printSignName: document.getElementById('print-sign-name'),
+            printSignNip: document.getElementById('print-sign-nip'),
+            // Result Elements
+            resultTimestamp: document.getElementById('result-timestamp'),
+            resNama: document.getElementById('res-nama'),
+            resIdentitas: document.getElementById('res-identitas'),
+            resNarasi: document.getElementById('res-narasi'),
+            resSkorContainer: document.getElementById('res-skor-container'),
+            resSkorGrid: document.getElementById('res-skor-grid'),
+            resKekuatan: document.getElementById('res-kekuatan'),
+            resPengembangan: document.getElementById('res-pengembangan'),
+            resJurusan: document.getElementById('res-jurusan'),
+            resKarier: document.getElementById('res-karier'),
+            resPlanSiswa: document.getElementById('res-plan-siswa'),
+            resPlanBk: document.getElementById('res-plan-bk'),
+            resPlanOrtu: document.getElementById('res-plan-ortu'),
+            btnGeneratePdf: document.getElementById('btn-generate-pdf'),
+            btnCopyReport: document.getElementById('btn-copy-report'),
+            btnPrintReport: document.getElementById('btn-print-report'),
+            // History Elements
+            historyListDesktop: document.getElementById('history-list-desktop'),
+            historyCountDesktop: document.getElementById('history-count-desktop'),
+            historyListMobile: document.getElementById('history-list-mobile'),
+            historyBadgeMobile: document.getElementById('history-badge-mobile'),
+            btnToggleHistoryMobile: document.getElementById('btn-toggle-history-mobile'),
+            btnCloseHistoryMobile: document.getElementById('btn-close-history-mobile'),
+            modalHistoryMobile: document.getElementById('modal-history-mobile'),
+            // Settings Elements
+            btnOpenSettings: document.getElementById('btn-open-settings'),
+            btnCloseSettings: document.getElementById('btn-close-settings'),
+            modalSettings: document.getElementById('modal-settings'),
+            inputApiKey: document.getElementById('input-api-key'),
+            btnSaveApiKey: document.getElementById('btn-save-api-key'),
+            btnClearApiKey: document.getElementById('btn-clear-api-key'),
+            apiStatusDot: document.getElementById('api-status-dot'),
+            toastContainer: document.getElementById('toast-container')
+        };
+
+        // --- Utility: Toast Notification ---
+        function showToast(message, type = 'info') {
+            const toast = document.createElement('div');
+            const colors = {
+                success: 'bg-emerald-600 text-white',
+                error: 'bg-red-600 text-white',
+                info: 'bg-slate-800 text-white'
+            };
+            toast.className = `${colors[type] || colors.info} px-4 py-3 rounded-xl shadow-lg text-xs font-medium flex items-center gap-2 transition-all duration-300 transform translate-y-2 opacity-0 pointer-events-auto max-w-xs`;
+            toast.textContent = message;
+            els.toastContainer.appendChild(toast);
+            requestAnimationFrame(() => {
+                toast.classList.remove('translate-y-2', 'opacity-0');
+            });
+            setTimeout(() => {
+                toast.classList.add('translate-y-2', 'opacity-0');
+                setTimeout(() => toast.remove(), 300);
+            }, 3500);
+        }
+
+        // --- Initialization ---
+        function init() {
+            loadSchoolProfile();
+            loadHistory();
+            updateApiStatusIndicator();
+            bindEvents();
+        }
+
+        function updateApiStatusIndicator() {
+            const savedKey = safeStorageGet(STORAGE_KEYS.API_KEY);
+            if (savedKey && savedKey.trim() !== '') {
+                els.apiStatusDot.className = 'w-2 h-2 rounded-full bg-emerald-500';
+                els.apiStatusDot.title = 'Menggunakan API Key Pribadi';
+            } else {
+                els.apiStatusDot.className = 'w-2 h-2 rounded-full bg-amber-400';
+                els.apiStatusDot.title = 'Menggunakan Integrasi Bawaan (Preview)';
+            }
+        }
+
+        // --- School Profile & Logo Management ---
+        function loadSchoolProfile() {
+            try {
+                const raw = safeStorageGet(STORAGE_KEYS.SCHOOL);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    STATE.school = Object.assign({}, STATE.school, parsed);
+                }
+            } catch (e) {
+                console.warn('Gagal memuat profil sekolah:', e);
+            }
+
+            els.inputSchoolInstansi.value = STATE.school.instansi || '';
+            els.inputSchoolName.value = STATE.school.name || '';
+            els.inputSchoolAddress.value = STATE.school.address || '';
+            els.inputSchoolCity.value = STATE.school.city || '';
+            els.inputPjJabatan.value = STATE.school.pjJabatan || 'Penanggung Jawab';
+            els.inputPjName.value = STATE.school.pjName || '';
+            els.inputPjNip.value = STATE.school.pjNip || '';
+
+            updateLogoPreviewUI();
+            syncPrintHeaderAndSignature();
+        }
+
+        function readSchoolInputsToState() {
+            STATE.school.instansi = els.inputSchoolInstansi.value.trim();
+            STATE.school.name = els.inputSchoolName.value.trim();
+            STATE.school.address = els.inputSchoolAddress.value.trim();
+            STATE.school.city = els.inputSchoolCity.value.trim();
+            STATE.school.pjJabatan = els.inputPjJabatan.value.trim() || 'Penanggung Jawab';
+            STATE.school.pjName = els.inputPjName.value.trim();
+            STATE.school.pjNip = els.inputPjNip.value.trim();
+        }
+
+        function saveSchoolProfile(showFeedback = true) {
+            readSchoolInputsToState();
+            safeStorageSet(STORAGE_KEYS.SCHOOL, JSON.stringify(STATE.school));
+            syncPrintHeaderAndSignature();
+            if (showFeedback) {
+                showToast('Biodata sekolah, logo & penanggung jawab disimpan.', 'success');
+            }
+        }
+
+        function updateLogoPreviewUI() {
+            if (STATE.school.logoDataUrl) {
+                els.logoPreviewImg.src = STATE.school.logoDataUrl;
+                els.logoPreviewImg.classList.remove('hidden');
+                els.logoPlaceholderIcon.classList.add('hidden');
+                els.btnRemoveLogo.classList.remove('hidden');
+            } else {
+                els.logoPreviewImg.src = '';
+                els.logoPreviewImg.classList.add('hidden');
+                els.logoPlaceholderIcon.classList.remove('hidden');
+                els.btnRemoveLogo.classList.add('hidden');
+            }
+        }
+
+        /**
+         * Memproses file gambar logo melalui Canvas menjadi PNG beresolusi optimal (maks 260px)
+         * agar aman disimpan di localStorage dan 100% kompatibel dengan jsPDF.addImage().
+         */
+        function handleLogoFile(file) {
+            if (!file.type || !file.type.startsWith('image/')) {
+                showToast('Mohon pilih file gambar logo (PNG, JPG, atau WebP).', 'error');
+                return;
+            }
+            if (file.size > 5 * 1024 * 1024) {
+                showToast('Ukuran gambar logo maksimal 5 MB.', 'error');
+                return;
+            }
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const img = new Image();
+                img.onload = function() {
+                    try {
+                        const maxDim = 260;
+                        let w = img.naturalWidth || img.width || 120;
+                        let h = img.naturalHeight || img.height || 120;
+                        if (w > maxDim || h > maxDim) {
+                            const ratio = Math.min(maxDim / w, maxDim / h);
+                            w = Math.max(1, Math.round(w * ratio));
+                            h = Math.max(1, Math.round(h * ratio));
+                        }
+
+                        const canvas = document.createElement('canvas');
+                        canvas.width = w;
+                        canvas.height = h;
+                        const ctx = canvas.getContext('2d');
+                        ctx.clearRect(0, 0, w, h);
+                        ctx.drawImage(img, 0, 0, w, h);
+
+                        const pngDataUrl = canvas.toDataURL('image/png');
+                        STATE.school.logoDataUrl = pngDataUrl;
+                        STATE.school.logoWidth = w;
+                        STATE.school.logoHeight = h;
+
+                        updateLogoPreviewUI();
+                        saveSchoolProfile(false);
+                        showToast('Logo sekolah berhasil dipasang.', 'success');
+                    } catch (err) {
+                        console.error('Logo process error:', err);
+                        showToast('Gagal memproses gambar logo.', 'error');
+                    }
+                };
+                img.onerror = function() {
+                    showToast('File gambar logo tidak valid atau rusak.', 'error');
+                };
+                img.src = e.target.result;
+            };
+            reader.onerror = function() {
+                showToast('Gagal membaca file gambar logo.', 'error');
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function removeLogoFile() {
+            STATE.school.logoDataUrl = '';
+            STATE.school.logoWidth = 0;
+            STATE.school.logoHeight = 0;
+            els.inputSchoolLogo.value = '';
+            updateLogoPreviewUI();
+            saveSchoolProfile(false);
+            showToast('Logo sekolah dihapus.', 'info');
+        }
+
+        function syncPrintHeaderAndSignature() {
+            const s = STATE.school;
+            if (s.logoDataUrl) {
+                els.printSchoolLogo.src = s.logoDataUrl;
+                els.printSchoolLogo.classList.remove('hidden');
+            } else {
+                els.printSchoolLogo.src = '';
+                els.printSchoolLogo.classList.add('hidden');
+            }
+
+            if (s.instansi) {
+                els.printSchoolInstansi.textContent = s.instansi;
+                els.printSchoolInstansi.classList.remove('hidden');
+            } else {
+                els.printSchoolInstansi.textContent = '';
+                els.printSchoolInstansi.classList.add('hidden');
+            }
+
+            els.printSchoolName.textContent = s.name || 'LAPORAN SISTEM PENDUKUNG KEPUTUSAN (SPK)';
+
+            if (s.address) {
+                els.printSchoolAddress.textContent = s.address;
+                els.printSchoolAddress.classList.remove('hidden');
+            } else {
+                els.printSchoolAddress.textContent = '';
+                els.printSchoolAddress.classList.add('hidden');
+            }
+
+            const dateStr = new Date().toLocaleDateString('id-ID', { dateStyle: 'long' });
+            const cityStr = s.city || '........................';
+            els.printSignCityDate.textContent = `${cityStr}, ${dateStr}`;
+            els.printSignJabatan.textContent = `${s.pjJabatan || 'Penanggung Jawab'},`;
+            els.printSignName.textContent = s.pjName || '( .................................... )';
+            els.printSignNip.textContent = s.pjNip ? `NIP. ${s.pjNip}` : '';
+        }
+
+        // --- Event Listeners ---
+        function bindEvents() {
+            // Mode Tabs
+            els.tabPdf.addEventListener('click', () => switchMode('pdf'));
+            els.tabText.addEventListener('click', () => switchMode('text'));
+
+            // File Upload
+            els.dropZone.addEventListener('click', () => els.pdfInput.click());
+            els.dropZone.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                els.dropZone.classList.add('border-indigo-500', 'bg-indigo-50');
+            });
+            els.dropZone.addEventListener('dragleave', () => {
+                els.dropZone.classList.remove('border-indigo-500', 'bg-indigo-50');
+            });
+            els.dropZone.addEventListener('drop', (e) => {
+                e.preventDefault();
+                els.dropZone.classList.remove('border-indigo-500', 'bg-indigo-50');
+                if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]) {
+                    handlePdfFile(e.dataTransfer.files[0]);
+                }
+            });
+            els.pdfInput.addEventListener('change', (e) => {
+                if (e.target.files && e.target.files[0]) {
+                    handlePdfFile(e.target.files[0]);
+                }
+            });
+            els.btnRemoveFile.addEventListener('click', clearPdfFile);
+
+            // Sample Data
+            els.btnLoadSample.addEventListener('click', () => {
+                els.manualText.value = SAMPLE_ABM_TEXT;
+                showToast('Contoh data ABM Ahmad Riduan dimuat.', 'info');
+            });
+
+            // School Biodata & Logo Events
+            els.btnToggleSchoolCard.addEventListener('click', () => {
+                const isHidden = els.schoolCardBody.classList.toggle('hidden');
+                els.iconSchoolChevron.style.transform = isHidden ? 'rotate(-90deg)' : 'rotate(0deg)';
+            });
+            els.btnChooseLogo.addEventListener('click', () => els.inputSchoolLogo.click());
+            els.inputSchoolLogo.addEventListener('change', (e) => {
+                if (e.target.files && e.target.files[0]) {
+                    handleLogoFile(e.target.files[0]);
+                }
+            });
+            els.btnRemoveLogo.addEventListener('click', removeLogoFile);
+            els.btnSaveSchool.addEventListener('click', () => saveSchoolProfile(true));
+
+            // Auto-save biodata sekolah saat mengetik selesai (change)
+            [
+                els.inputSchoolInstansi,
+                els.inputSchoolName,
+                els.inputSchoolAddress,
+                els.inputSchoolCity,
+                els.inputPjJabatan,
+                els.inputPjName,
+                els.inputPjNip
+            ].forEach(el => {
+                el.addEventListener('change', () => saveSchoolProfile(false));
+            });
+
+            // Analyze
+            els.btnAnalyze.addEventListener('click', runAnalysis);
+
+            // Export: Generate PDF, Copy, Print
+            els.btnGeneratePdf.addEventListener('click', handleGeneratePDF);
+            els.btnPrintReport.addEventListener('click', () => {
+                readSchoolInputsToState();
+                syncPrintHeaderAndSignature();
+                window.print();
+            });
+            els.btnCopyReport.addEventListener('click', copyReportText);
+
+            // Settings Modal
+            els.btnOpenSettings.addEventListener('click', () => {
+                els.inputApiKey.value = safeStorageGet(STORAGE_KEYS.API_KEY) || '';
+                els.modalSettings.classList.remove('hidden');
+            });
+            els.btnCloseSettings.addEventListener('click', () => els.modalSettings.classList.add('hidden'));
+            els.modalSettings.addEventListener('click', (e) => {
+                if (e.target === els.modalSettings) els.modalSettings.classList.add('hidden');
+            });
+            els.btnSaveApiKey.addEventListener('click', () => {
+                const key = els.inputApiKey.value.trim();
+                if (key) {
+                    safeStorageSet(STORAGE_KEYS.API_KEY, key);
+                    showToast('Gemini API Key berhasil disimpan.', 'success');
+                } else {
+                    safeStorageRemove(STORAGE_KEYS.API_KEY);
+                    showToast('API Key dikosongkan (mode bawaan).', 'info');
+                }
+                updateApiStatusIndicator();
+                els.modalSettings.classList.add('hidden');
+            });
+            els.btnClearApiKey.addEventListener('click', () => {
+                safeStorageRemove(STORAGE_KEYS.API_KEY);
+                els.inputApiKey.value = '';
+                updateApiStatusIndicator();
+                showToast('API Key dihapus dari browser.', 'info');
+            });
+
+            // Mobile History Modal
+            els.btnToggleHistoryMobile.addEventListener('click', () => els.modalHistoryMobile.classList.remove('hidden'));
+            els.btnCloseHistoryMobile.addEventListener('click', () => els.modalHistoryMobile.classList.add('hidden'));
+            els.modalHistoryMobile.addEventListener('click', (e) => {
+                if (e.target === els.modalHistoryMobile) els.modalHistoryMobile.classList.add('hidden');
+            });
+        }
+
+        function switchMode(mode) {
+            STATE.mode = mode;
+            if (mode === 'pdf') {
+                els.tabPdf.className = 'py-2 px-3 text-xs font-semibold rounded-lg bg-white text-indigo-700 shadow-sm transition-all flex items-center justify-center gap-1.5';
+                els.tabText.className = 'py-2 px-3 text-xs font-semibold rounded-lg text-slate-600 hover:text-slate-900 transition-all flex items-center justify-center gap-1.5';
+                els.panelPdf.classList.remove('hidden');
+                els.panelText.classList.add('hidden');
+            } else {
+                els.tabText.className = 'py-2 px-3 text-xs font-semibold rounded-lg bg-white text-indigo-700 shadow-sm transition-all flex items-center justify-center gap-1.5';
+                els.tabPdf.className = 'py-2 px-3 text-xs font-semibold rounded-lg text-slate-600 hover:text-slate-900 transition-all flex items-center justify-center gap-1.5';
+                els.panelText.classList.remove('hidden');
+                els.panelPdf.classList.add('hidden');
+            }
+        }
+
+        function handlePdfFile(file) {
+            if (file.type !== 'application/pdf' && !file.name.toLowerCase().endsWith('.pdf')) {
+                showToast('Mohon pilih file berformat PDF (.pdf).', 'error');
+                return;
+            }
+            if (file.size > 10 * 1024 * 1024) {
+                showToast('Ukuran file maksimal 10 MB.', 'error');
+                return;
+            }
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const dataUrl = String(e.target.result || '');
+                const splitParts = dataUrl.split(',');
+                if (splitParts.length < 2) {
+                    showToast('Format file PDF tidak valid.', 'error');
+                    return;
+                }
+                STATE.pdfBase64 = splitParts[1];
+                STATE.pdfName = file.name;
+
+                els.fileName.textContent = file.name;
+                els.fileSize.textContent = `${(file.size / 1024).toFixed(1)} KB • Siap dianalisis`;
+                els.dropZone.classList.add('hidden');
+                els.filePreview.classList.remove('hidden');
+                els.filePreview.classList.add('flex');
+                showToast('File PDF berhasil dimuat.', 'success');
+            };
+            reader.onerror = function() {
+                showToast('Gagal membaca file PDF.', 'error');
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function clearPdfFile() {
+            STATE.pdfBase64 = null;
+            STATE.pdfName = '';
+            els.pdfInput.value = '';
+            els.filePreview.classList.add('hidden');
+            els.filePreview.classList.remove('flex');
+            els.dropZone.classList.remove('hidden');
+        }
+
+        // --- Gemini API Call with Exponential Backoff & Safe Model Fallback ---
+        async function fetchWithRetry(url, options, maxRetries = 4) {
+            let delay = 1000;
+            for (let attempt = 0; attempt <= maxRetries; attempt++) {
+                try {
+                    const response = await fetch(url, options);
+                    if (response.ok) {
+                        return await response.json();
+                    }
+                    // Retry on rate limit or server error
+                    if ((response.status === 429 || response.status >= 500) && attempt < maxRetries) {
+                        await new Promise(res => setTimeout(res, delay));
+                        delay *= 2;
+                        continue;
+                    }
+                    const errData = await response.json().catch(() => ({}));
+                    const err = new Error(errData?.error?.message || `HTTP Error ${response.status}`);
+                    err.status = response.status;
+                    throw err;
+                } catch (err) {
+                    if (attempt < maxRetries && (err.name === 'TypeError' || String(err.message).includes('Failed to fetch'))) {
+                        await new Promise(res => setTimeout(res, delay));
+                        delay *= 2;
+                        continue;
+                    }
+                    throw err;
+                }
+            }
+        }
+
+        async function callGeminiApi(apiKey, payload) {
+            // Utamakan gemini-3-flash-preview sesuai konfigurasi awal, fallback otomatis jika 404/tidak didukung
+            const models = ['gemini-3-flash-preview', 'gemini-2.5-flash', 'gemini-2.0-flash'];
+            let lastErr = null;
+
+            for (let i = 0; i < models.length; i++) {
+                const model = models[i];
+                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
+                try {
+                    return await fetchWithRetry(apiUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+                } catch (err) {
+                    lastErr = err;
+                    const msg = String(err.message || '').toLowerCase();
+                    const canFallback = err.status === 404 || msg.includes('not found') || msg.includes('not supported');
+                    if (!canFallback) {
+                        throw err;
+                    }
+                }
+            }
+            throw lastErr || new Error('Gagal menghubungi layanan Gemini AI.');
+        }
+
+        function safeParseJson(rawText) {
+            const cleaned = String(rawText || '')
+                .replace(/```json/gi, '')
+                .replace(/```/g, '')
+                .trim();
+            try {
+                return JSON.parse(cleaned);
+            } catch (e) {
+                const start = cleaned.indexOf('{');
+                const end = cleaned.lastIndexOf('}');
+                if (start !== -1 && end > start) {
+                    return JSON.parse(cleaned.slice(start, end + 1));
+                }
+                throw new Error('Format respons JSON dari AI tidak valid.');
+            }
+        }
+
+        async function runAnalysis() {
+            if (STATE.isAnalyzing) return;
+
+            // Validate Input
+            if (STATE.mode === 'pdf' && !STATE.pdfBase64) {
+                showToast('Silakan unggah file PDF hasil ABM terlebih dahulu.', 'error');
+                return;
+            }
+            if (STATE.mode === 'text' && !els.manualText.value.trim()) {
+                showToast('Silakan masukkan teks hasil ABM terlebih dahulu.', 'error');
+                return;
+            }
+
+            STATE.isAnalyzing = true;
+            els.btnAnalyze.disabled = true;
+            els.stateEmpty.classList.add('hidden');
+            els.stateResult.classList.add('hidden');
+            els.stateLoading.classList.remove('hidden');
+
+            try {
+                const apiKey = (safeStorageGet(STORAGE_KEYS.API_KEY) || '').trim();
+                const jenjang = els.inputJenjang.value;
+                const minat = els.inputMinat.value.trim() || 'Tidak disebutkan';
+                const catatan = els.inputCatatan.value.trim() || 'Tidak ada catatan tambahan';
+
+                const systemPrompt = `Anda adalah seorang Konselor Pendidikan (Guru BK) dan Psikolog Pendidikan profesional di Indonesia.
+Tugas Anda adalah menganalisis dokumen Hasil Asesmen Bakat dan Minat (ABM) siswa secara mendalam, empatik, objektif, dan solutif.
+Perhatikan seluruh 7 dimensi kemampuan jika tersedia (Verbal, Kuantitatif, Penalaran, Spasial/Figural, Mekanik, Penggunaan Bahasa, Klerikal) serta profil minatnya.
+Jika sebagian besar skor siswa berada di kategori kurang/rendah, TETAP berikan analisis yang membangun, realistis, tidak menghakimi, dan fokus pada:
+1. Potensi relatif tertinggi (bakat terbaik) yang bisa dikembangkan.
+2. Jalur pendidikan vokasi, praktik, kursus keterampilan, atau pendampingan belajar yang paling realistis dan sesuai.
+3. Strategi konkret bagi siswa, guru BK, dan orang tua.
+
+Gunakan bahasa Indonesia yang profesional, hangat, mudah dipahami, dan personal (bukan jawaban generik).`;
+
+                const userPromptText = `Tolong analisis hasil ABM siswa berikut ini sebagai Sistem Pendukung Keputusan (SPK) untuk mengarahkan masa depan pendidikan dan kariernya.
+Konteks Tambahan:
+- Jenjang Pendidikan: ${jenjang}
+- Minat / Cita-cita Saat Ini: ${minat}
+- Catatan Guru BK / Orang Tua: ${catatan}
+
+${STATE.mode === 'text' ? 'Data Teks Hasil ABM:\n' + els.manualText.value.trim() : 'Silakan baca data lengkap dari dokumen PDF terlampir.'}`;
+
+                const parts = [{ text: userPromptText }];
+                if (STATE.mode === 'pdf') {
+                    parts.push({
+                        inlineData: {
+                            mimeType: 'application/pdf',
+                            data: STATE.pdfBase64
+                        }
+                    });
+                }
+
+                const payload = {
+                    systemInstruction: {
+                        parts: [{ text: systemPrompt }]
+                    },
+                    contents: [{
+                        role: 'user',
+                        parts: parts
+                    }],
+                    generationConfig: {
+                        responseMimeType: 'application/json',
+                        responseSchema: {
+                            type: 'OBJECT',
+                            properties: {
+                                namaSiswa: { type: 'STRING', description: 'Nama lengkap siswa dari dokumen ABM, atau Siswa jika tidak tercantum' },
+                                identitasSingkat: { type: 'STRING', description: 'Ringkasan NISN, Sekolah, Kelas, atau Jenjang' },
+                                ringkasanProfil: { type: 'STRING', description: 'Narasi analisis utama 2-3 paragraf yang mendalam, hangat, dan spesifik sesuai data ABM' },
+                                skorDimensi: {
+                                    type: 'ARRAY',
+                                    description: 'Daftar skor dimensi bakat yang terdeteksi di dokumen (kosongkan jika tidak ada angka skor)',
+                                    items: {
+                                        type: 'OBJECT',
+                                        properties: {
+                                            nama: { type: 'STRING' },
+                                            skor: { type: 'STRING' },
+                                            kategori: { type: 'STRING', description: 'Baik, Sedang, atau Kurang' }
+                                        },
+                                        required: ['nama', 'skor', 'kategori']
+                                    }
+                                },
+                                kekuatanDominan: {
+                                    type: 'ARRAY',
+                                    items: { type: 'STRING' },
+                                    description: '3-5 poin kekuatan dominan atau potensi relatif terbaik siswa'
+                                },
+                                areaPengembangan: {
+                                    type: 'ARRAY',
+                                    items: { type: 'STRING' },
+                                    description: '3-5 poin area yang perlu ditingkatkan atau didampingi'
+                                },
+                                rekomendasiJurusan: {
+                                    type: 'ARRAY',
+                                    description: '3-5 rekomendasi arah pendidikan, jurusan kuliah/SMK, atau pelatihan vokasi',
+                                    items: {
+                                        type: 'OBJECT',
+                                        properties: {
+                                            namaJurusan: { type: 'STRING' },
+                                            tingkatKecocokan: { type: 'INTEGER', description: 'Persentase kecocokan antara 50 sampai 98' },
+                                            alasan: { type: 'STRING' }
+                                        },
+                                        required: ['namaJurusan', 'tingkatKecocokan', 'alasan']
+                                    }
+                                },
+                                proyeksiKarier: {
+                                    type: 'ARRAY',
+                                    description: '4-6 rekomendasi profesi/karier masa depan yang realistis',
+                                    items: {
+                                        type: 'OBJECT',
+                                        properties: {
+                                            profesi: { type: 'STRING' },
+                                            deskripsi: { type: 'STRING' }
+                                        },
+                                        required: ['profesi', 'deskripsi']
+                                    }
+                                },
+                                rencanaTindakLanjut: {
+                                    type: 'OBJECT',
+                                    properties: {
+                                        siswa: { type: 'ARRAY', items: { type: 'STRING' } },
+                                        guruBK: { type: 'ARRAY', items: { type: 'STRING' } },
+                                        orangTua: { type: 'ARRAY', items: { type: 'STRING' } }
+                                    },
+                                    required: ['siswa', 'guruBK', 'orangTua']
+                                }
+                            },
+                            required: [
+                                'namaSiswa', 'identitasSingkat', 'ringkasanProfil',
+                                'kekuatanDominan', 'areaPengembangan', 'rekomendasiJurusan',
+                                'proyeksiKarier', 'rencanaTindakLanjut'
+                            ]
+                        }
+                    }
+                };
+
+                const result = await callGeminiApi(apiKey, payload);
+                const rawText = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+                if (!rawText) {
+                    throw new Error('Respons dari Gemini AI kosong atau tidak valid.');
+                }
+
+                const parsedData = safeParseJson(rawText);
+                const reportRecord = {
+                    id: Date.now().toString(),
+                    timestamp: new Date().toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' }),
+                    context: {
+                        jenjang: jenjang,
+                        minat: els.inputMinat.value.trim(),
+                        catatan: els.inputCatatan.value.trim()
+                    },
+                    data: parsedData
+                };
+
+                STATE.currentReport = reportRecord;
+                saveToHistory(reportRecord);
+                renderReport(reportRecord);
+                showToast('Analisis SPK berhasil dibuat!', 'success');
+
+            } catch (error) {
+                console.error('Analysis Error:', error);
+                els.stateLoading.classList.add('hidden');
+                if (STATE.currentReport) {
+                    els.stateResult.classList.remove('hidden');
+                } else {
+                    els.stateEmpty.classList.remove('hidden');
+                }
+                showToast(`Gagal menganalisis: ${error.message}`, 'error');
+            } finally {
+                STATE.isAnalyzing = false;
+                els.btnAnalyze.disabled = false;
+            }
+        }
+
+        // --- Render Report Dashboard ---
+        function renderReport(record) {
+            const d = record.data || {};
+            els.stateEmpty.classList.add('hidden');
+            els.stateLoading.classList.add('hidden');
+            els.stateResult.classList.remove('hidden');
+
+            syncPrintHeaderAndSignature();
+
+            els.resultTimestamp.textContent = record.timestamp || '';
+            els.resNama.textContent = d.namaSiswa || 'Siswa';
+            els.resIdentitas.textContent = d.identitasSingkat || 'Hasil ABM';
+            els.resNarasi.textContent = d.ringkasanProfil || '';
+
+            // Render Dimension Scores if present
+            if (Array.isArray(d.skorDimensi) && d.skorDimensi.length > 0) {
+                els.resSkorContainer.classList.remove('hidden');
+                els.resSkorGrid.innerHTML = d.skorDimensi.map(item => {
+                    const cat = String(item.kategori || '').toLowerCase();
+                    let badgeClass = 'bg-slate-100 text-slate-700';
+                    if (cat.includes('baik')) badgeClass = 'bg-emerald-100 text-emerald-700';
+                    else if (cat.includes('sedang')) badgeClass = 'bg-amber-100 text-amber-700';
+                    else if (cat.includes('kurang')) badgeClass = 'bg-rose-100 text-rose-700';
+
+                    return `
+                        <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 flex flex-col justify-between">
+                            <span class="text-[11px] font-medium text-slate-500 truncate" title="${escapeHtml(item.nama)}">${escapeHtml(item.nama)}</span>
+                            <div class="flex items-center justify-between mt-1.5">
+                                <span class="text-base font-bold text-slate-900">${escapeHtml(item.skor)}</span>
+                                <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full ${badgeClass}">${escapeHtml(item.kategori)}</span>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            } else {
+                els.resSkorContainer.classList.add('hidden');
+            }
+
+            // Kekuatan Dominan
+            els.resKekuatan.innerHTML = (d.kekuatanDominan || []).map(item => `
+                <li class="flex items-start gap-2">
+                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 mt-1.5 flex-shrink-0"></span>
+                    <span>${escapeHtml(item)}</span>
+                </li>
+            `).join('');
+
+            // Area Pengembangan
+            els.resPengembangan.innerHTML = (d.areaPengembangan || []).map(item => `
+                <li class="flex items-start gap-2">
+                    <span class="w-1.5 h-1.5 rounded-full bg-amber-500 mt-1.5 flex-shrink-0"></span>
+                    <span>${escapeHtml(item)}</span>
+                </li>
+            `).join('');
+
+            // Rekomendasi Jurusan
+            els.resJurusan.innerHTML = (d.rekomendasiJurusan || []).map(j => {
+                const pct = Math.min(100, Math.max(0, parseInt(j.tingkatKecocokan, 10) || 75));
+                return `
+                    <div class="p-4 rounded-xl bg-slate-50 border border-slate-200">
+                        <div class="flex items-center justify-between gap-2 mb-1.5">
+                            <h4 class="text-sm font-bold text-slate-900">${escapeHtml(j.namaJurusan)}</h4>
+                            <span class="text-xs font-bold text-indigo-700 bg-indigo-100 px-2.5 py-0.5 rounded-full flex-shrink-0">${pct}% Cocok</span>
+                        </div>
+                        <div class="w-full h-2 bg-slate-200 rounded-full overflow-hidden mb-2.5">
+                            <div class="h-full bg-gradient-to-r from-indigo-500 to-emerald-500 rounded-full" style="width: ${pct}%"></div>
+                        </div>
+                        <p class="text-xs text-slate-600 leading-relaxed">${escapeHtml(j.alasan)}</p>
+                    </div>
+                `;
+            }).join('');
+
+            // Proyeksi Karier
+            els.resKarier.innerHTML = (d.proyeksiKarier || []).map(k => `
+                <div class="p-4 rounded-xl bg-white border border-slate-200 hover:border-emerald-300 transition-colors">
+                    <h4 class="text-sm font-bold text-slate-900 mb-1">${escapeHtml(k.profesi)}</h4>
+                    <p class="text-xs text-slate-600 leading-relaxed">${escapeHtml(k.deskripsi)}</p>
+                </div>
+            `).join('');
+
+            // Action Plan
+            const renderList = (arr) => (arr || []).map(item => `
+                <li class="flex items-start gap-2">
+                    <span class="text-indigo-500 font-bold">&bull;</span>
+                    <span>${escapeHtml(item)}</span>
+                </li>
+            `).join('');
+
+            els.resPlanSiswa.innerHTML = renderList(d.rencanaTindakLanjut?.siswa);
+            els.resPlanBk.innerHTML = renderList(d.rencanaTindakLanjut?.guruBK);
+            els.resPlanOrtu.innerHTML = renderList(d.rencanaTindakLanjut?.orangTua);
+        }
+
+        // --- Client-Side PDF Generation (jsPDF + jsPDF-AutoTable) ---
+        function sanitizePdfText(str, preserveNewlines = false) {
+            if (str === null || str === undefined) return '';
+            let clean = String(str)
+                .replace(/[\u2018\u2019]/g, "'")
+                .replace(/[\u201C\u201D]/g, '"')
+                .replace(/[\u2013\u2014]/g, '-')
+                .replace(/\u2022/g, '-')
+                .replace(/[^\x20-\x7E\u00A0-\u00FF\n\r]/g, ' ');
+            if (preserveNewlines) {
+                return clean
+                    .replace(/\r\n/g, '\n')
+                    .split('\n')
+                    .map(line => line.replace(/[ \t]+/g, ' ').trim())
+                    .join('\n')
+                    .trim();
+            }
+            return clean.replace(/\s+/g, ' ').trim();
+        }
+
+        async function handleGeneratePDF() {
+            if (!STATE.currentReport) {
+                showToast('Belum ada hasil analisis untuk dibuat PDF.', 'error');
+                return;
+            }
+            if (!window.jspdf || !window.jspdf.jsPDF) {
+                showToast('Library pembuat PDF belum termuat. Periksa koneksi internet Anda.', 'error');
+                return;
+            }
+
+            // Pastikan input biodata sekolah terbaru tersimpan
+            saveSchoolProfile(false);
+
+            const originalHtml = els.btnGeneratePdf.innerHTML;
+            els.btnGeneratePdf.disabled = true;
+            els.btnGeneratePdf.innerHTML = '<span>Membuat PDF...</span>';
+
+            try {
+                await new Promise(resolve => setTimeout(resolve, 60));
+                generatePDFDocument(STATE.currentReport);
+                showToast('Laporan PDF berhasil diunduh!', 'success');
+            } catch (err) {
+                console.error('PDF Generation Error:', err);
+                showToast(`Gagal membuat PDF: ${err.message}`, 'error');
+            } finally {
+                els.btnGeneratePdf.disabled = false;
+                els.btnGeneratePdf.innerHTML = originalHtml;
+            }
+        }
+
+        function generatePDFDocument(record) {
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+            const hasAutoTable = typeof doc.autoTable === 'function';
+
+            const d = record.data || {};
+            const ctx = record.context || {};
+            const school = STATE.school || {};
+
+            const pageWidth = doc.internal.pageSize.getWidth();
+            const pageHeight = doc.internal.pageSize.getHeight();
+            const margin = 15;
+            const contentWidth = pageWidth - margin * 2;
+            const printDateLong = new Date().toLocaleDateString('id-ID', { dateStyle: 'long' });
+            let y = 14;
+
+            function checkPageBreak(needed = 22) {
+                if (y + needed > pageHeight - 20) {
+                    doc.addPage();
+                    y = 16;
+                }
+            }
+
+            // === 1. KOP SURAT SEKOLAH + LOGO ===
+            const hasLogo = Boolean(school.logoDataUrl);
+            const logoBox = 20; // mm
+            let headerTextCenterX = pageWidth / 2;
+            let headerTextMaxW = contentWidth;
+            let headerStartY = y;
+
+            if (hasLogo) {
+                try {
+                    const origW = school.logoWidth || 1;
+                    const origH = school.logoHeight || 1;
+                    const scale = Math.min(logoBox / origW, logoBox / origH);
+                    const drawW = Math.max(4, origW * scale);
+                    const drawH = Math.max(4, origH * scale);
+                    const logoX = margin + (logoBox - drawW) / 2;
+                    const logoY = headerStartY + (logoBox - drawH) / 2;
+                    doc.addImage(school.logoDataUrl, 'PNG', logoX, logoY, drawW, drawH);
+                } catch (imgErr) {
+                    console.warn('Logo dilewati saat render PDF:', imgErr);
+                }
+                headerTextMaxW = contentWidth - logoBox - 6;
+                headerTextCenterX = margin + logoBox + 4 + headerTextMaxW / 2;
+            }
+
+            let textY = headerStartY + 3.5;
+
+            if (school.instansi) {
+                doc.setFont('helvetica', 'bold');
+                doc.setFontSize(8.5);
+                doc.setTextColor(71, 85, 105);
+                const instLines = doc.splitTextToSize(sanitizePdfText(school.instansi).toUpperCase(), headerTextMaxW);
+                doc.text(instLines, headerTextCenterX, textY, { align: 'center' });
+                textY += instLines.length * 4;
+            }
+
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(13);
+            doc.setTextColor(15, 23, 42);
+            const schoolNameStr = sanitizePdfText(school.name || 'SISTEM PENDUKUNG KEPUTUSAN (SPK) SEKOLAH').toUpperCase();
+            const nameLines = doc.splitTextToSize(schoolNameStr, headerTextMaxW);
+            doc.text(nameLines, headerTextCenterX, textY, { align: 'center' });
+            textY += nameLines.length * 5.2;
+
+            if (school.address) {
+                doc.setFont('helvetica', 'normal');
+                doc.setFontSize(8);
+                doc.setTextColor(71, 85, 105);
+                const addrLines = doc.splitTextToSize(sanitizePdfText(school.address), headerTextMaxW);
+                doc.text(addrLines, headerTextCenterX, textY, { align: 'center' });
+                textY += addrLines.length * 3.8;
+            }
+
+            const kopBottomY = Math.max(headerStartY + (hasLogo ? logoBox + 2 : 12), textY + 1.5);
+
+            // Garis ganda khas Kop Surat resmi
+            doc.setDrawColor(30, 41, 59);
+            doc.setLineWidth(0.8);
+            doc.line(margin, kopBottomY, pageWidth - margin, kopBottomY);
+            doc.setLineWidth(0.25);
+            doc.line(margin, kopBottomY + 1.2, pageWidth - margin, kopBottomY + 1.2);
+
+            y = kopBottomY + 7;
+
+            // Judul Laporan
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(11);
+            doc.setTextColor(55, 48, 163);
+            doc.text('LAPORAN ANALISIS HASIL ASESMEN BAKAT DAN MINAT (ABM)', pageWidth / 2, y, { align: 'center' });
+            y += 4.5;
+            doc.setFont('helvetica', 'normal');
+            doc.setFontSize(8);
+            doc.setTextColor(100, 116, 139);
+            doc.text(`Tanggal Analisis: ${sanitizePdfText(record.timestamp || printDateLong)}`, pageWidth / 2, y, { align: 'center' });
+            y += 6;
+
+            // === 2. PROFIL SISWA ===
+            const profileRows = [
+                ['Nama Siswa', sanitizePdfText(d.namaSiswa || 'Siswa')],
+                ['Identitas Siswa', sanitizePdfText(d.identitasSingkat || '-')]
+            ];
+            if (ctx.jenjang) profileRows.push(['Jenjang Pendidikan', sanitizePdfText(ctx.jenjang)]);
+            if (ctx.minat) profileRows.push(['Minat / Cita-cita', sanitizePdfText(ctx.minat)]);
+            if (ctx.catatan) profileRows.push(['Catatan Guru BK / Orang Tua', sanitizePdfText(ctx.catatan)]);
+
+            if (hasAutoTable) {
+                doc.autoTable({
+                    startY: y,
+                    margin: { left: margin, right: margin },
+                    body: profileRows,
+                    theme: 'grid',
+                    styles: { fontSize: 8.5, cellPadding: 2.5, textColor: [30, 41, 59] },
+                    columnStyles: {
+                        0: { cellWidth: 46, fontStyle: 'bold', fillColor: [241, 245, 249] },
+                        1: { cellWidth: 'auto' }
+                    }
+                });
+                y = doc.lastAutoTable.finalY + 7;
+            } else {
+                profileRows.forEach(r => {
+                    doc.setFont('helvetica', 'bold');
+                    doc.setFontSize(8.5);
+                    doc.text(`${r[0]}:`, margin, y);
+                    doc.setFont('helvetica', 'normal');
+                    doc.text(r[1], margin + 45, y);
+                    y += 5;
+                });
+                y += 4;
+            }
+
+            // === 3. NARASI ANALISIS KONSELOR ===
+            checkPageBreak(26);
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(10.5);
+            doc.setTextColor(30, 41, 59);
+            doc.text('A. Narasi Analisis Konselor Pendidikan', margin, y);
+            y += 5.5;
+
+            doc.setFont('helvetica', 'normal');
+            doc.setFontSize(9);
+            doc.setTextColor(51, 65, 85);
+            const paragraphs = sanitizePdfText(d.ringkasanProfil || '-', true).split('\n');
+            paragraphs.forEach(p => {
+                if (!p) {
+                    y += 2.5;
+                    return;
+                }
+                const lines = doc.splitTextToSize(p, contentWidth);
+                lines.forEach(line => {
+                    checkPageBreak(6);
+                    doc.text(line, margin, y);
+                    y += 4.6;
+                });
+                y += 2;
+            });
+            y += 3;
+
+            // === 4. RINGKASAN SKOR DIMENSI ===
+            let sectionCharCode = 66; // 'B'
+            if (Array.isArray(d.skorDimensi) && d.skorDimensi.length > 0 && hasAutoTable) {
+                checkPageBreak(28);
+                doc.setFont('helvetica', 'bold');
+                doc.setFontSize(10.5);
+                doc.setTextColor(30, 41, 59);
+                doc.text(`${String.fromCharCode(sectionCharCode++)}. Ringkasan Skor Dimensi Terdeteksi`, margin, y);
+                y += 3.5;
+
+                doc.autoTable({
+                    startY: y,
+                    margin: { left: margin, right: margin },
+                    head: [['Dimensi Kemampuan', 'Skor', 'Kategori']],
+                    body: d.skorDimensi.map(item => [
+                        sanitizePdfText(item.nama),
+                        sanitizePdfText(item.skor),
+                        sanitizePdfText(item.kategori)
+                    ]),
+                    headStyles: { fillColor: [55, 48, 163], fontSize: 8.5 },
+                    bodyStyles: { fontSize: 8.5, textColor: [30, 41, 59] },
+                    columnStyles: {
+                        0: { cellWidth: 'auto', fontStyle: 'bold' },
+                        1: { cellWidth: 26, halign: 'center', fontStyle: 'bold' },
+                        2: { cellWidth: 36, halign: 'center' }
+                    }
+                });
+                y = doc.lastAutoTable.finalY + 7;
+            }
+
+            // === 5. KEKUATAN DOMINAN & AREA PENGEMBANGAN ===
+            if (hasAutoTable) {
+                checkPageBreak(28);
+                doc.setFont('helvetica', 'bold');
+                doc.setFontSize(10.5);
+                doc.setTextColor(30, 41, 59);
+                doc.text(`${String.fromCharCode(sectionCharCode++)}. Kekuatan Dominan & Area Pengembangan`, margin, y);
+                y += 3.5;
+
+                const kekuatan = d.kekuatanDominan || [];
+                const pengembangan = d.areaPengembangan || [];
+                const maxLen = Math.max(kekuatan.length, pengembangan.length, 1);
+                const kpRows = [];
+                for (let i = 0; i < maxLen; i++) {
+                    kpRows.push([
+                        kekuatan[i] ? '- ' + sanitizePdfText(kekuatan[i]) : '',
+                        pengembangan[i] ? '- ' + sanitizePdfText(pengembangan[i]) : ''
+                    ]);
+                }
+
+                doc.autoTable({
+                    startY: y,
+                    margin: { left: margin, right: margin },
+                    head: [['Kekuatan Dominan', 'Area Pengembangan']],
+                    body: kpRows,
+                    headStyles: { fillColor: [16, 185, 129], fontSize: 8.5 },
+                    bodyStyles: { fontSize: 8, textColor: [30, 41, 59] },
+                    alternateRowStyles: { fillColor: [248, 250, 252] }
+                });
+                y = doc.lastAutoTable.finalY + 7;
+            }
+
+            // === 6. REKOMENDASI ARAH PENDIDIKAN & JURUSAN ===
+            if (hasAutoTable) {
+                checkPageBreak(28);
+                doc.setFont('helvetica', 'bold');
+                doc.setFontSize(10.5);
+                doc.setTextColor(30, 41, 59);
+                doc.text(`${String.fromCharCode(sectionCharCode++)}. Rekomendasi Arah Pendidikan & Jurusan`, margin, y);
+                y += 3.5;
+
+                doc.autoTable({
+                    startY: y,
+                    margin: { left: margin, right: margin },
+                    head: [['Jurusan / Arah Pendidikan', 'Kecocokan', 'Alasan & Pertimbangan']],
+                    body: (d.rekomendasiJurusan || []).map(j => [
+                        sanitizePdfText(j.namaJurusan),
+                        `${parseInt(j.tingkatKecocokan, 10) || 75}%`,
+                        sanitizePdfText(j.alasan)
+                    ]),
+                    headStyles: { fillColor: [79, 70, 229], fontSize: 8.5 },
+                    bodyStyles: { fontSize: 8, textColor: [30, 41, 59] },
+                    columnStyles: {
+                        0: { cellWidth: 46, fontStyle: 'bold' },
+                        1: { cellWidth: 22, halign: 'center', fontStyle: 'bold' },
+                        2: { cellWidth: 'auto' }
+                    }
+                });
+                y = doc.lastAutoTable.finalY + 7;
+            }
+
+            // === 7. PROYEKSI KARIER ===
+            if (hasAutoTable) {
+                checkPageBreak(28);
+                doc.setFont('helvetica', 'bold');
+                doc.setFontSize(10.5);
+                doc.setTextColor(30, 41, 59);
+                doc.text(`${String.fromCharCode(sectionCharCode++)}. Proyeksi Karier & Profesi Masa Depan`, margin, y);
+                y += 3.5;
+
+                doc.autoTable({
+                    startY: y,
+                    margin: { left: margin, right: margin },
+                    head: [['Profesi / Bidang Karier', 'Deskripsi & Kesesuaian']],
+                    body: (d.proyeksiKarier || []).map(k => [
+                        sanitizePdfText(k.profesi),
+                        sanitizePdfText(k.deskripsi)
+                    ]),
+                    headStyles: { fillColor: [15, 118, 110], fontSize: 8.5 },
+                    bodyStyles: { fontSize: 8, textColor: [30, 41, 59] },
+                    columnStyles: {
+                        0: { cellWidth: 48, fontStyle: 'bold' },
+                        1: { cellWidth: 'auto' }
+                    }
+                });
+                y = doc.lastAutoTable.finalY + 7;
+            }
+
+            // === 8. RENCANA TINDAK LANJUT ===
+            if (hasAutoTable) {
+                checkPageBreak(30);
+                doc.setFont('helvetica', 'bold');
+                doc.setFontSize(10.5);
+                doc.setTextColor(30, 41, 59);
+                doc.text(`${String.fromCharCode(sectionCharCode++)}. Rencana Tindak Lanjut (Action Plan)`, margin, y);
+                y += 3.5;
+
+                const plan = d.rencanaTindakLanjut || {};
+                doc.autoTable({
+                    startY: y,
+                    margin: { left: margin, right: margin },
+                    head: [['Untuk Siswa', 'Untuk Guru BK', 'Untuk Orang Tua']],
+                    body: [[
+                        (plan.siswa || []).map(x => '- ' + sanitizePdfText(x)).join('\n') || '-',
+                        (plan.guruBK || []).map(x => '- ' + sanitizePdfText(x)).join('\n') || '-',
+                        (plan.orangTua || []).map(x => '- ' + sanitizePdfText(x)).join('\n') || '-'
+                    ]],
+                    headStyles: { fillColor: [51, 65, 85], fontSize: 8 },
+                    bodyStyles: { fontSize: 7.8, textColor: [30, 41, 59] }
+                });
+                y = doc.lastAutoTable.finalY + 12;
+            }
+
+            // === 9. TANDA TANGAN PENANGGUNG JAWAB & NIP ===
+            checkPageBreak(40);
+            const sigX = pageWidth - margin - 68;
+            const cityText = sanitizePdfText(school.city || '........................');
+            const jabatanText = sanitizePdfText(school.pjJabatan || 'Penanggung Jawab');
+            const pjNameText = sanitizePdfText(school.pjName || '( .................................... )');
+            const pjNipText = sanitizePdfText(school.pjNip || '');
+
+            doc.setFont('helvetica', 'normal');
+            doc.setFontSize(9);
+            doc.setTextColor(30, 41, 59);
+            doc.text(`${cityText}, ${printDateLong}`, sigX, y);
+            doc.text(`${jabatanText},`, sigX, y + 5);
+
+            // Ruang tanda tangan
+            const nameY = y + 25;
+            doc.setFont('helvetica', 'bold');
+            doc.text(pjNameText, sigX, nameY);
+            const nameWidth = doc.getTextWidth(pjNameText);
+            doc.setDrawColor(30, 41, 59);
+            doc.setLineWidth(0.3);
+            doc.line(sigX, nameY + 1, sigX + nameWidth, nameY + 1);
+
+            if (pjNipText) {
+                doc.setFont('helvetica', 'normal');
+                doc.setFontSize(8.5);
+                doc.text(`NIP. ${pjNipText}`, sigX, nameY + 5.5);
+            }
+
+            // === 10. FOOTER DI SETIAP HALAMAN ===
+            const totalPages = doc.internal.getNumberOfPages();
+            for (let i = 1; i <= totalPages; i++) {
+                doc.setPage(i);
+                doc.setDrawColor(226, 232, 240);
+                doc.setLineWidth(0.25);
+                doc.line(margin, pageHeight - 12, pageWidth - margin, pageHeight - 12);
+                doc.setFont('helvetica', 'italic');
+                doc.setFontSize(7.2);
+                doc.setTextColor(100, 116, 139);
+                doc.text('Catatan: Laporan SPK ini merupakan bahan pertimbangan konseling, bukan penentu mutlak masa depan siswa.', margin, pageHeight - 7.5);
+                doc.setFont('helvetica', 'normal');
+                doc.text(`Halaman ${i} dari ${totalPages}`, pageWidth - margin, pageHeight - 7.5, { align: 'right' });
+            }
+
+            const safeStudentName = sanitizePdfText(d.namaSiswa || 'Siswa').replace(/[^a-zA-Z0-9]+/g, '_');
+            const dateTag = new Date().toISOString().slice(0, 10);
+            doc.save(`Laporan_SPK_ABM_${safeStudentName}_${dateTag}.pdf`);
+        }
+
+        // --- History Management ---
+        function loadHistory() {
+            try {
+                const raw = safeStorageGet(STORAGE_KEYS.HISTORY);
+                STATE.history = raw ? JSON.parse(raw) : [];
+                if (!Array.isArray(STATE.history)) STATE.history = [];
+            } catch (e) {
+                STATE.history = [];
+            }
+            renderHistoryLists();
+        }
+
+        function saveToHistory(record) {
+            STATE.history.unshift(record);
+            if (STATE.history.length > 30) STATE.history.pop();
+            safeStorageSet(STORAGE_KEYS.HISTORY, JSON.stringify(STATE.history));
+            renderHistoryLists();
+        }
+
+        function deleteHistoryItem(id, event) {
+            if (event) event.stopPropagation();
+            STATE.history = STATE.history.filter(item => item.id !== id);
+            safeStorageSet(STORAGE_KEYS.HISTORY, JSON.stringify(STATE.history));
+            renderHistoryLists();
+            showToast('Riwayat dihapus.', 'info');
+        }
+
+        function renderHistoryLists() {
+            const count = STATE.history.length;
+            els.historyCountDesktop.textContent = count;
+            els.historyBadgeMobile.textContent = count;
+
+            const emptyHtml = `<div class="p-6 text-center text-xs text-slate-400">Belum ada riwayat analisis siswa.</div>`;
+            const itemsHtml = STATE.history.map(item => `
+                <div onclick="selectHistoryItem('${escapeHtml(item.id)}')" class="p-3.5 hover:bg-indigo-50/50 cursor-pointer transition-colors flex items-center justify-between gap-2 group">
+                    <div class="min-w-0">
+                        <p class="text-xs font-bold text-slate-800 truncate">${escapeHtml(item.data?.namaSiswa || 'Siswa')}</p>
+                        <p class="text-[11px] text-slate-500 truncate">${escapeHtml(item.data?.identitasSingkat || '')}</p>
+                        <p class="text-[10px] text-slate-400 mt-0.5">${escapeHtml(item.timestamp || '')}</p>
+                    </div>
+                    <button onclick="deleteHistoryItem('${escapeHtml(item.id)}', event)" type="button" class="p-1.5 text-slate-300 hover:text-red-600 rounded-lg hover:bg-red-50 transition-colors flex-shrink-0" title="Hapus">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                    </button>
+                </div>
+            `).join('');
+
+            els.historyListDesktop.innerHTML = count > 0 ? itemsHtml : emptyHtml;
+            els.historyListMobile.innerHTML = count > 0 ? itemsHtml : emptyHtml;
+        }
+
+        window.selectHistoryItem = function(id) {
+            const found = STATE.history.find(item => item.id === id);
+            if (found) {
+                STATE.currentReport = found;
+                renderReport(found);
+                els.modalHistoryMobile.classList.add('hidden');
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            }
+        };
+
+        window.deleteHistoryItem = deleteHistoryItem;
+
+        // --- Copy Report to Clipboard (iframe-safe execCommand) ---
+        function copyReportText() {
+            if (!STATE.currentReport) return;
+            const d = STATE.currentReport.data || {};
+            const s = STATE.school || {};
+            const text = [
+                s.name ? s.name.toUpperCase() : '',
+                `LAPORAN SPK ANALISIS HASIL ABM`,
+                `Nama Siswa: ${d.namaSiswa || '-'}`,
+                `Identitas: ${d.identitasSingkat || '-'}`,
+                `Tanggal Analisis: ${STATE.currentReport.timestamp || '-'}`,
+                `\n--- NARASI ANALISIS UTAMA ---\n${d.ringkasanProfil || ''}`,
+                `\n--- KEKUATAN DOMINAN ---\n${(d.kekuatanDominan || []).map(x => '- ' + x).join('\n')}`,
+                `\n--- AREA PENGEMBANGAN ---\n${(d.areaPengembangan || []).map(x => '- ' + x).join('\n')}`,
+                `\n--- REKOMENDASI JURUSAN / PENDIDIKAN ---\n${(d.rekomendasiJurusan || []).map(j => `- ${j.namaJurusan} (${j.tingkatKecocokan}%): ${j.alasan}`).join('\n')}`,
+                `\n--- PROYEKSI KARIER ---\n${(d.proyeksiKarier || []).map(k => `- ${k.profesi}: ${k.deskripsi}`).join('\n')}`,
+                `\n--- RENCANA TINDAK LANJUT ---`,
+                `Siswa:\n${(d.rencanaTindakLanjut?.siswa || []).map(x => '- ' + x).join('\n')}`,
+                `Guru BK:\n${(d.rencanaTindakLanjut?.guruBK || []).map(x => '- ' + x).join('\n')}`,
+                `Orang Tua:\n${(d.rencanaTindakLanjut?.orangTua || []).map(x => '- ' + x).join('\n')}`,
+                s.pjName ? `\n${s.pjJabatan || 'Penanggung Jawab'}: ${s.pjName}${s.pjNip ? ' (NIP. ' + s.pjNip + ')' : ''}` : ''
+            ].filter(Boolean).join('\n');
+
+            const textarea = document.createElement('textarea');
+            textarea.value = text;
+            textarea.style.position = 'fixed';
+            textarea.style.opacity = '0';
+            document.body.appendChild(textarea);
+            textarea.select();
+            try {
+                document.execCommand('copy');
+                showToast('Teks laporan berhasil disalin ke clipboard!', 'success');
+            } catch (e) {
+                showToast('Gagal menyalin teks.', 'error');
+            }
+            document.body.removeChild(textarea);
+        }
+
+        function escapeHtml(str) {
+            if (str === null || str === undefined) return '';
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+
+        // Start App
+        init();
+    </script>
+</body>
+</html>
